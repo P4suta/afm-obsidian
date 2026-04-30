@@ -8,6 +8,14 @@
 // fallback engine doesn't surface any). The linter is still
 // installed unconditionally so the wiring is in place for the day
 // the WASM lands.
+//
+// Architecture note
+// -----------------
+// The lint *source* — the pure function that asks the engine for
+// diagnostics and projects them — is exported separately from the
+// CM6 `Extension` it gets wrapped into. Tests drive the source
+// directly with a synthesised view-shape; CM6 wraps it through
+// `linter()` only for the production code path.
 
 import { type Diagnostic, linter } from "@codemirror/lint";
 import type { Extension } from "@codemirror/state";
@@ -20,27 +28,37 @@ export interface LintSettings {
 
 const DEBOUNCE_MS = 300;
 
+/**
+ * The pure linter source: takes an editor view (only its state.doc
+ * is read), asks the engine for diagnostics, and returns the CM6-
+ * shaped projection. Exported for unit tests; production code uses
+ * `createAfmLinter` which wraps this in `linter()` for debouncing.
+ */
+export function afmLinterSource(
+  engine: AfmEngine,
+  settings: LintSettings,
+): (view: EditorView) => Promise<readonly Diagnostic[]> {
+  return async (view) => {
+    if (!settings.enabled) {
+      return [];
+    }
+    const source = view.state.doc.toString();
+    try {
+      const { diagnostics } = await engine.renderAfm(source);
+      return diagnostics.filter(hasRange).map((d) => ({
+        from: d.range.from,
+        to: d.range.to,
+        severity: severityFor(d.level),
+        message: d.message,
+      }));
+    } catch {
+      return [];
+    }
+  };
+}
+
 export function createAfmLinter(engine: AfmEngine, settings: LintSettings): Extension {
-  return linter(
-    async (view: EditorView): Promise<readonly Diagnostic[]> => {
-      if (!settings.enabled) {
-        return [];
-      }
-      const source = view.state.doc.toString();
-      try {
-        const { diagnostics } = await engine.renderAfm(source);
-        return diagnostics.filter(hasRange).map((d) => ({
-          from: d.range.from,
-          to: d.range.to,
-          severity: severityFor(d.level),
-          message: d.message,
-        }));
-      } catch {
-        return [];
-      }
-    },
-    { delay: DEBOUNCE_MS },
-  );
+  return linter(afmLinterSource(engine, settings), { delay: DEBOUNCE_MS });
 }
 
 interface DiagnosticWithRange {
@@ -53,12 +71,12 @@ function hasRange(d: {
   readonly level: string;
   readonly message: string;
 }): d is DiagnosticWithRange {
-  const hasOwn = (d as Record<string, unknown>).range;
+  const candidate = (d as Record<string, unknown>).range;
   return (
-    hasOwn !== undefined &&
-    hasOwn !== null &&
-    typeof (hasOwn as { from?: unknown }).from === "number" &&
-    typeof (hasOwn as { to?: unknown }).to === "number"
+    candidate !== undefined &&
+    candidate !== null &&
+    typeof (candidate as { from?: unknown }).from === "number" &&
+    typeof (candidate as { to?: unknown }).to === "number"
   );
 }
 

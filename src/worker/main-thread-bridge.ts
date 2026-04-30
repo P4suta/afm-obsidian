@@ -16,8 +16,26 @@
 //
 // The bridge picks whichever the runtime can support and exposes a
 // single `AfmEngine` interface. Adapters never see the choice.
+//
+// Cancellation
+// ------------
+// Every async public method takes an optional `AbortSignal` and
+// races the underlying work against it via `withSignal`. The bridge
+// guarantees that:
+//   * If the signal aborts before the call, the promise rejects
+//     with `AbortError` synchronously (no work started).
+//   * If the signal aborts during the call, the promise rejects
+//     with `AbortError`; the in-flight Worker request is sent an
+//     `abort` message so its response is dropped.
+//
+// True mid-WASM-call interruption requires either
+// SharedArrayBuffer or Asyncify; both are deferred to v0.2 (see
+// docs/adr/0009-cooperative-wasm-cancellation.md). For v0.1 the
+// bridge offers per-render cancellation: stale results are
+// discarded but the WASM continues to run to completion.
 
 import { parser as defaultParser } from "@lezer/markdown";
+import { withSignal } from "../foundations/cancellation";
 import { fromLezer } from "../ir/from-lezer";
 import type { IRDocument } from "../ir/types";
 import { afmExtension } from "../lezer";
@@ -54,11 +72,13 @@ export interface AfmEngine {
 export class MainThreadFallbackEngine implements AfmEngine {
   readonly #parser = defaultParser.configure([afmExtension]);
 
-  async renderAfm(source: string, _options?: AfmEngineOptions): Promise<RenderResult> {
-    const tree = this.#parser.parse(source);
-    const ir = fromLezer(tree, source);
-    const html = renderHtml(ir);
-    return { ir, html, diagnostics: [] };
+  async renderAfm(source: string, options?: AfmEngineOptions): Promise<RenderResult> {
+    return withSignal(options?.signal, async () => {
+      const tree = this.#parser.parse(source);
+      const ir = fromLezer(tree, source);
+      const html = renderHtml(ir);
+      return { ir, html, diagnostics: [] };
+    });
   }
 
   async renderAozoraOnly(text: string, options?: AfmEngineOptions): Promise<RenderResult> {

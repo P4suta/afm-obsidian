@@ -26,10 +26,6 @@ export default defineConfig({
         "src/main.ts",
         "src/settings.ts",
         "src/adapters/livepreview-extension.ts",
-        "src/adapters/inline-postprocessor.ts",
-        "src/adapters/codeblock-processor.ts",
-        "src/adapters/document-processor.ts",
-        "src/adapters/lint-extension.ts",
         "src/worker/host.ts",
         // Declarative configuration / re-export modules — nothing to test
         // beyond what the consuming integration tests already cover.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AbortError } from "../foundations/cancellation";
 import { createAfmEngine, MainThreadFallbackEngine } from "./main-thread-bridge";
 
 describe("MainThreadFallbackEngine", () => {
@@ -16,7 +17,6 @@ describe("MainThreadFallbackEngine", () => {
   it("renders aozora-only mode without markdown structure", async () => {
     const engine = new MainThreadFallbackEngine();
     const { ir } = await engine.renderAozoraOnly("a｜漢《よ》b");
-    // Should produce one paragraph block containing inline runs.
     expect(ir.blocks).toHaveLength(1);
   });
 
@@ -24,6 +24,22 @@ describe("MainThreadFallbackEngine", () => {
     const engine = new MainThreadFallbackEngine();
     const { ir } = await engine.renderAozoraOnly("line1\nline2");
     expect(ir.blocks).toHaveLength(1);
+  });
+
+  it("rejects with AbortError when the signal is already aborted", async () => {
+    const engine = new MainThreadFallbackEngine();
+    const c = new AbortController();
+    c.abort(new Error("pre"));
+    await expect(engine.renderAfm("x", { signal: c.signal })).rejects.toBeInstanceOf(AbortError);
+  });
+
+  it("forwards AbortSignal through renderAozoraOnly", async () => {
+    const engine = new MainThreadFallbackEngine();
+    const c = new AbortController();
+    c.abort(new Error("pre"));
+    await expect(engine.renderAozoraOnly("x", { signal: c.signal })).rejects.toBeInstanceOf(
+      AbortError,
+    );
   });
 
   it("dispose is idempotent", () => {
