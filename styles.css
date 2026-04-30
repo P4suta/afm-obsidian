@@ -1,31 +1,165 @@
 /*
  * styles.css — afm-obsidian
- * Mirrors the class catalogue emitted by `afm-parser`'s HTML renderer.
- * Source of truth: afm/crates/afm-book/theme/.
+ *
+ * Mirrors the class catalogue emitted by `afm-markdown`'s HTML
+ * renderer. Source of truth on the Rust side:
+ *   /home/yasunobu/projects/afm/crates/afm-book/theme/afm-{horizontal,vertical}.css
+ *
+ * Every class in `src/foundations/classes.ts::AFM_CLASSES` MUST have
+ * at least one rule here; the contract is enforced by
+ * `tests/styles.test.ts` (mirrors the upstream Rust gate
+ * `tests/css_class_contract.rs`).
+ *
+ * Layout
+ * ------
+ *   1. Wrapper containers (`.afm`, `.afm-document`, modifier classes).
+ *   2. Inline afm classes (ruby, bouten, gaiji, tcy, annotation, …).
+ *   3. Block / container classes.
+ *   4. Page / section breaks.
+ *   5. Mode-specific overrides (`.afm--horizontal`, `.afm--vertical`).
+ *   6. Gaiji fallback selectors keyed on `[data-afm-gaiji-mode]`.
  */
 
-.afm ruby rt {
+/* ---------------- 1. Wrappers ---------------- */
+
+.afm,
+.afm-document {
+  --afm-bouten-style: "sesame";
+  --afm-bouten-position: "over right";
+  --afm-indent-level: 0;
+}
+
+.afm--fallback {
+  white-space: pre-wrap;
+  font-family: var(--font-monospace, monospace);
+}
+
+.afm-diagnostics {
+  margin-top: 0.5em;
+  padding: 0.4em 0.6em;
+  background: var(--background-secondary, #f6f6f6);
+  border-left: 3px solid var(--text-warning, #d4a72c);
+  font-size: 0.85em;
+}
+
+/* ---------------- 2. Inline ---------------- */
+
+.afm ruby rt,
+.afm-document ruby rt {
   font-size: 0.5em;
   line-height: 1;
 }
 
-.afm .afm-bouten {
+.afm-bouten {
   text-emphasis-style: var(--afm-bouten-style, "sesame");
   text-emphasis-position: var(--afm-bouten-position, "over right");
 }
+.afm-bouten-goma {
+  text-emphasis-style: "sesame";
+}
+.afm-bouten-right {
+  text-emphasis-position: over right;
+}
+.afm-bouten-left {
+  text-emphasis-position: under left;
+}
 
-.afm .afm-tcy {
+.afm-tcy {
   -webkit-text-combine: horizontal;
   text-combine-upright: all;
 }
 
-.afm .afm-indent-2 { padding-inline-start: 2em; }
-.afm .afm-indent-4 { padding-inline-start: 4em; }
+.afm-double-ruby {
+  /* Inner <rt> sits closer to the base; outer one is hoisted further. */
+  display: inline-block;
+}
+.afm-double-ruby rt:nth-of-type(2) {
+  font-size: 0.45em;
+  opacity: 0.85;
+}
 
-.afm .afm-page-break { break-after: page; }
+.afm-gaiji {
+  font-feature-settings: "pwid";
+  border-bottom: 1px dashed var(--text-faint, #aaa);
+}
 
-.afm--horizontal { writing-mode: horizontal-tb; }
-.afm--horizontal .afm-tcy { text-combine-upright: none; }
+.afm-annotation {
+  color: var(--text-muted, #666);
+  cursor: help;
+}
+
+.afm-indent {
+  display: inline-block;
+  text-indent: var(--afm-indent-level, 1em);
+}
+
+.afm-kaeriten {
+  font-size: 0.7em;
+  vertical-align: super;
+}
+
+.afm-warichu {
+  display: inline-block;
+  font-size: 0.6em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.afm-align-end {
+  display: inline-block;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* ---------------- 3. Containers ---------------- */
+
+.afm-container {
+  display: block;
+}
+.afm-container-indent {
+  padding-inline-start: calc(var(--afm-indent-level, 2) * 1em);
+}
+.afm-container-align-end {
+  text-align: end;
+}
+.afm-container-keigakomi {
+  border: 1px solid var(--text-muted, #999);
+  padding: 0.4em 0.6em;
+}
+.afm-container-warichu {
+  display: inline-block;
+  text-align: center;
+  font-size: 0.6em;
+  line-height: 1;
+}
+
+/* ---------------- 4. Page / section breaks ---------------- */
+
+.afm-page-break {
+  break-after: page;
+  height: 1px;
+  border-top: 1px dashed var(--text-faint, #aaa);
+  margin: 1em 0;
+}
+.afm-section-break {
+  break-after: page;
+  margin: 2em 0;
+  text-align: center;
+}
+.afm-section-break::before {
+  content: "✦ ✦ ✦";
+  letter-spacing: 0.5em;
+  color: var(--text-faint, #aaa);
+}
+
+/* ---------------- 5. Mode overrides ---------------- */
+
+.afm--horizontal {
+  writing-mode: horizontal-tb;
+}
+.afm--horizontal .afm-tcy {
+  text-combine-upright: none;
+}
 
 .afm--vertical {
   writing-mode: vertical-rl;
@@ -34,4 +168,28 @@
 }
 .afm--vertical .afm-bouten {
   text-emphasis-position: var(--afm-bouten-position, "right");
+}
+.afm--vertical .afm-bouten-right {
+  text-emphasis-position: right;
+}
+.afm--vertical .afm-bouten-left {
+  text-emphasis-position: left;
+}
+
+/* ---------------- 6. Gaiji fallback selectors ---------------- */
+
+[data-afm-gaiji-mode="image"] .afm-gaiji {
+  /* Image rendering is wired via a future asset pipeline. For now,
+   * keep the visible text but suppress the dashed underline so a
+   * placeholder image (when present) takes precedence. */
+  border-bottom: none;
+}
+[data-afm-gaiji-mode="codepoint"] .afm-gaiji {
+  font-family: monospace;
+  font-feature-settings: normal;
+}
+[data-afm-gaiji-mode="description"] .afm-gaiji {
+  /* Default — no override needed. Selector exists so the test
+   * harness can verify all three modes are addressable. */
+  font-style: italic;
 }
