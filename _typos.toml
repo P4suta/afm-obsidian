@@ -1,0 +1,39 @@
+[default]
+extend-ignore-identifiers-re = [
+    "[A-Fa-f0-9]{7,}",
+]
+
+[default.extend-words]
+aozora     = "aozora"
+afm        = "afm"
+obsidian   = "obsidian"
+codemirror = "codemirror"
+lezer      = "lezer"
+furigana   = "furigana"
+bouten     = "bouten"
+gaiji      = "gaiji"
+warichu    = "warichu"
+keigakomi  = "keigakomi"
+kaeriten   = "kaeriten"
+tategaki   = "tategaki"
+P4suta     = "P4suta"
+Yasunobu   = "Yasunobu"
+# AFM internal terms
+tcy        = "tcy"
+TCY        = "TCY"
+# WASM toolchain identifiers used in Dockerfile / scripts
+binaryen   = "binaryen"
+cdylib     = "cdylib"
+
+[files]
+extend-exclude = [
+    "node_modules/",
+    "main.js",
+    "main.js.map",
+    "*.lock",
+    "package-lock.json",
+    "bun.lock",
+    "pkg/",
+    "src/foundations/aho-corasick-tables.generated.ts",
+    "bench/results/",
+]

@@ -1,0 +1,37 @@
+/*
+ * styles.css — afm-obsidian
+ * Mirrors the class catalogue emitted by `afm-parser`'s HTML renderer.
+ * Source of truth: afm/crates/afm-book/theme/.
+ */
+
+.afm ruby rt {
+  font-size: 0.5em;
+  line-height: 1;
+}
+
+.afm .afm-bouten {
+  text-emphasis-style: var(--afm-bouten-style, "sesame");
+  text-emphasis-position: var(--afm-bouten-position, "over right");
+}
+
+.afm .afm-tcy {
+  -webkit-text-combine: horizontal;
+  text-combine-upright: all;
+}
+
+.afm .afm-indent-2 { padding-inline-start: 2em; }
+.afm .afm-indent-4 { padding-inline-start: 4em; }
+
+.afm .afm-page-break { break-after: page; }
+
+.afm--horizontal { writing-mode: horizontal-tb; }
+.afm--horizontal .afm-tcy { text-combine-upright: none; }
+
+.afm--vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-feature-settings: "vert", "vrt2";
+}
+.afm--vertical .afm-bouten {
+  text-emphasis-position: var(--afm-bouten-position, "right");
+}

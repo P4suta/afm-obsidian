@@ -1,0 +1,103 @@
+# afm-obsidian compose file. Every `just` target runs a service here.
+#
+# Services:
+#   dev   — interactive development (VS Code Dev Containers attaches here)
+#   ci    — production build + typecheck + test gate (mirrors GitHub Actions)
+#   wasm  — produces afm.wasm from the sibling afm repo via wasm-pack
+#           + a fresh binaryen wasm-opt
+#
+# `additional_contexts` requires Docker Compose v2.20+ (BuildKit feature).
+
+name: afm-obsidian
+
+x-common-env: &common-env
+  TERM: ${TERM:-xterm-256color}
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: safe.directory
+  GIT_CONFIG_VALUE_0: /workspace
+
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+      additional_contexts:
+        afm: ../afm
+    image: afm-obsidian-dev:local
+    working_dir: /workspace
+    environment: *common-env
+    volumes:
+      - .:/workspace:cached
+      - node-modules:/workspace/node_modules
+      - bun-cache:/root/.bun
+    init: true
+    tty: true
+    stdin_open: true
+
+  ci:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ci
+      additional_contexts:
+        afm: ../afm
+    image: afm-obsidian-ci:local
+    working_dir: /workspace
+    environment:
+      <<: *common-env
+      CI: "true"
+      AFM_WASM_REQUIRED: "1"
+    volumes:
+      - .:/workspace:cached
+      - node-modules:/workspace/node_modules
+      - bun-cache:/root/.bun
+
+  wasm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: wasm-toolchain
+      additional_contexts:
+        afm: ../afm
+    image: afm-obsidian-wasm:local
+    environment: *common-env
+    volumes:
+      - ../afm:/afm
+      - .:/workspace:cached
+      - cargo-registry:/usr/local/cargo/registry
+      - cargo-target:/afm/target
+      - wasm-pack-pkg:/afm/crates/afm-wasm/pkg
+    working_dir: /afm
+    command:
+      - bash
+      - -euo
+      - pipefail
+      - -c
+      - |
+        if [ ! -f crates/afm-wasm/Cargo.toml ]; then
+          echo "error: crates/afm-wasm does not exist in the bind-mounted afm repo." >&2
+          echo "       This service depends on afm-obsidian Stage 0 having created the crate." >&2
+          echo "       See /home/yasunobu/.claude/plans/aozora-tools-vscode-plugin-obsidian-replicated-mango.md" >&2
+          exit 1
+        fi
+        wasm-pack build --target web --release crates/afm-wasm
+        # `--all-features` covers most WASM proposals (bulk-memory,
+        # sign-ext, nontrapping-fptoint, mutable-globals, multivalue,
+        # …) but binaryen v119+ split `bulk-memory-opt` into its own
+        # feature gate that `--all-features` no longer implies. Rust
+        # 1.95 emits memory.copy via the new gate, so we add it
+        # explicitly.
+        /opt/binaryen/bin/wasm-opt -O3 --all-features --enable-bulk-memory-opt \
+          crates/afm-wasm/pkg/afm_wasm_bg.wasm \
+          -o /workspace/afm.wasm
+        rm -rf /workspace/pkg
+        cp -r crates/afm-wasm/pkg /workspace/pkg
+        echo "afm.wasm: $(stat -c %s /workspace/afm.wasm) bytes"
+
+volumes:
+  node-modules:
+  bun-cache:
+  cargo-registry:
+  cargo-target:
+  wasm-pack-pkg:

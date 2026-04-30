@@ -1,0 +1,45 @@
+afm-obsidian — Obsidian plugin rendering Aozora Flavored Markdown
+Copyright (c) the afm-obsidian contributors
+
+This NOTICE file is a convenience index of third-party material incorporated
+into the afm-obsidian source repository. It does not replace the individual
+license files and source-level attributions; those remain the authoritative
+record. Unless specified otherwise in one of the sections below, everything
+else in this repository is original afm-obsidian code and is dual-licensed
+under Apache-2.0 OR MIT (see LICENSE-APACHE and LICENSE-MIT).
+
+
+================================================================================
+1. Sibling project: afm (Apache-2.0 OR MIT)
+================================================================================
+
+afm-obsidian invokes the `afm` parser to translate Aozora Flavored Markdown
+into HTML inside the editor's preview pane. The integration shape — bundled
+WASM vs spawned binary — is recorded in ADR-0001.
+
+afm itself is dual-licensed under Apache-2.0 OR MIT and ships its own NOTICE
+file naming the upstream comrak fork and the CommonMark / GFM / Aozora Bunko
+material it incorporates. Refer to https://github.com/P4suta/afm/blob/main/NOTICE
+for the authoritative chain.
+
+
+================================================================================
+2. Obsidian plugin API (MIT)
+================================================================================
+
+afm-obsidian builds against the `obsidian` npm package
+(https://github.com/obsidianmd/obsidian-api), the official type definitions
+for the Obsidian plugin API. Copyright (c) 2020-present Obsidian, MIT
+licensed.
+
+
+================================================================================
+3. afm-obsidian (Apache-2.0 OR MIT)
+================================================================================
+
+All original afm-obsidian source code — TypeScript modules under `src/`,
+plugin manifest, build configuration, stylesheets — is dual-licensed under
+Apache-2.0 OR MIT at the user's option. See LICENSE-APACHE and LICENSE-MIT
+for the full license texts. By contributing to afm-obsidian you agree that
+your contribution is dual-licensed under the same terms (see
+CONTRIBUTING.md).

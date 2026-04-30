@@ -1,0 +1,86 @@
+# Pre-commit / pre-push hooks — strict gate. Most commands run inside
+# the dev / ci container through `just`; typos runs on the host
+# (mise-managed) for sub-second feedback.
+#
+# Enable after clone:  `just hooks` (= `lefthook install`)
+# Disable:             `lefthook uninstall`
+#
+# Reference: https://lefthook.dev/configuration/
+
+pre-commit:
+  parallel: true
+  skip:
+    - rebase
+    - merge
+  commands:
+    # `bun run check:fix` — biome (lint + format + organize-imports)
+    # then tsc --noEmit. Writes are auto-staged so the commit carries
+    # the format pass.
+    biome:
+      glob: "{src,scripts,tests,bench}/**/*.{ts,tsx,js,mjs,cjs,json,jsonc}"
+      run: just fix
+      stage_fixed: true
+
+    # Spell check — host-level typos (mise-managed; see CONTRIBUTING.md).
+    typos:
+      run: typos
+
+    # manifest schema validation — gates manifest.json regressions
+    # before they make it into a release zip.
+    manifest:
+      glob: "manifest.json"
+      run: docker compose run --rm --no-TTY dev bun run validate-manifest
+
+commit-msg:
+  commands:
+    # Conventional Commits — type required, scope optional, breaking-`!`
+    # optional. Allowed scopes: foundations, ir, renderers, lezer,
+    # adapters, worker, settings, wasm, styles, manifest, docs, ci,
+    # build, infra, deps, bench (see CONTRIBUTING.md).
+    conventional:
+      run: |
+        grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?!?: .{1,}' {1} \
+          || { echo 'Commit message must follow Conventional Commits (https://www.conventionalcommits.org/)'; exit 1; }
+
+pre-push:
+  parallel: false
+  skip:
+    - rebase
+  commands:
+    # `just ci` runs the full pipeline:
+    #   - biome + tsc (no writes)
+    #   - rebuild afm.wasm via Docker (Stage 0 dependency)
+    #   - vitest with C1 100% coverage gate
+    #   - production esbuild + check-wasm hard-fail
+    ci:
+      run: just ci
+
+    # ADR-0001 caps the bundle (main.js + afm.wasm combined) at 5 MiB.
+    # Hard fail on the way to remote — ci.yml is informational for
+    # cold runs but local push is the safety net.
+    bundle-budget:
+      run: |
+        BUDGET=$((5 * 1024 * 1024))
+        TOTAL=0
+        for f in main.js afm.wasm; do
+          if [ -f "$f" ]; then
+            BYTES=$(stat -c %s "$f")
+            TOTAL=$((TOTAL + BYTES))
+            echo "  $f: $BYTES bytes"
+          fi
+        done
+        echo "Total bundle: $TOTAL bytes (budget $BUDGET bytes)"
+        if [ "$TOTAL" -gt "$BUDGET" ]; then
+          echo "FAIL: bundle exceeds 5 MiB budget"
+          exit 1
+        fi
+
+    # Bench regression gate — fails if any benchmark is more than the
+    # configured threshold slower than its committed baseline.
+    bench-regression:
+      run: |
+        if [ -d bench/baselines ] && [ -n "$(ls bench/baselines/*.json 2>/dev/null)" ]; then
+          docker compose run --rm --no-TTY ci bun run bench:check
+        else
+          echo "no bench baselines committed yet — skipping regression gate"
+        fi

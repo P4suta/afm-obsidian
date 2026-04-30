@@ -1,0 +1,43 @@
+# Build artefacts
+main.js
+main.js.map
+afm.wasm
+src/foundations/aho-corasick-tables.generated.ts
+
+# Node
+node_modules/
+bun.lock
+package-lock.json
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-store/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Local env overrides
+.env
+.env.local
+
+# Test artefacts
+coverage/
+.tmp-*
+tests/fixtures/sandbox-vault/
+
+# Bench artefacts (results regenerate on every run; baselines are committed)
+bench/results/*
+!bench/results/.gitkeep
+
+# WASM staging (synced from afm repo)
+pkg/
+
+# macOS junk in WSL mounts
+:2e*

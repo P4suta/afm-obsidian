@@ -1,0 +1,11 @@
+{
+  "id": "afm-obsidian",
+  "name": "Aozora Flavored Markdown",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Render Aozora Flavored Markdown (afm) — ruby, bouten, 縦中横, 字下げ, 外字, accent decomposition — in Obsidian's preview and live-preview.",
+  "author": "afm-obsidian contributors",
+  "authorUrl": "https://github.com/P4suta/afm-obsidian",
+  "fundingUrl": "",
+  "isDesktopOnly": false
+}
