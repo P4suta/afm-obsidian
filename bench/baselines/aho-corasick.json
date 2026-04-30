@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "pinnedAt": "2026-04-30T00:57:42.946Z",
+  "file": "src/foundations/aho-corasick.bench.ts",
+  "results": {
+    "AhoCorasick — afm sentinel scan throughput": {
+      "screen: 4 KiB clean prose (no sentinels)": {
+        "hz": 20531.1,
+        "mean": 0.0487066,
+        "min": 0.036086,
+        "max": 4.4699,
+        "p75": 0.045264,
+        "p99": 0.100926,
+        "p995": 0.134136,
+        "p999": 1.91857,
+        "rme": 4.02914,
+        "samples": 10266
+      },
+      "screen: 4 KiB dense afm (sentinels everywhere)": {
+        "hz": 16401100,
+        "mean": 0.0000609715,
+        "min": 0.00004,
+        "max": 1.72817,
+        "p75": 0.00006,
+        "p99": 0.00014,
+        "p995": 0.000251,
+        "p999": 0.00054,
+        "rme": 1.42076,
+        "samples": 8200558
+      },
+      "screen: 4 KiB sparse afm (typical authoring)": {
+        "hz": 41565.5,
+        "mean": 0.0240584,
+        "min": 0.018769,
+        "max": 2.8606,
+        "p75": 0.023761,
+        "p99": 0.064207,
+        "p995": 0.079463,
+        "p999": 0.165767,
+        "rme": 1.51683,
+        "samples": 20783
+      },
+      "match: 4 KiB sparse afm — full hit enumeration": {
+        "hz": 10263.9,
+        "mean": 0.0974289,
+        "min": 0.048935,
+        "max": 0.425149,
+        "p75": 0.110349,
+        "p99": 0.217619,
+        "p995": 0.262159,
+        "p999": 0.373783,
+        "rme": 0.957103,
+        "samples": 5133
+      }
+    },
+    "AhoCorasick — build cost (one-shot)": {
+      "build matcher from 4 short patterns": {
+        "hz": 175718,
+        "mean": 0.00569094,
+        "min": 0.002104,
+        "max": 5.01921,
+        "p75": 0.005648,
+        "p99": 0.01796,
+        "p995": 0.026385,
+        "p999": 0.056005,
+        "rme": 5.01287,
+        "samples": 87859
+      },
+      "build matcher from afm sentinel set (11 patterns, fresh build)": {
+        "hz": 100309,
+        "mean": 0.00996915,
+        "min": 0.004975,
+        "max": 4.61334,
+        "p75": 0.009426,
+        "p99": 0.029072,
+        "p995": 0.037772,
+        "p999": 0.078657,
+        "rme": 5.03099,
+        "samples": 50155
+      }
+    }
+  }
+}
