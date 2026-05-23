@@ -210,5 +210,50 @@ export interface App {
   readonly vault: Vault;
   readonly workspace: {
     iterateAllLeaves(fn: (leaf: unknown) => void): void;
+    getActiveViewOfType?<T>(_type: unknown): T | null;
+    getLeaf?(_split?: boolean): WorkspaceLeaf;
+    getRightLeaf?(_split?: boolean): WorkspaceLeaf;
+    on?(event: string, cb: (...args: unknown[]) => void): EventRef;
+  };
+}
+
+// ItemView / WorkspaceLeaf / MarkdownView are needed by
+// `outline-view.ts` import paths even though no test imports that
+// file directly. Provide minimal class stubs so module resolution
+// succeeds.
+
+export class WorkspaceLeaf {
+  readonly view: unknown = null;
+  async openFile(_file: TFile, _opts?: unknown): Promise<void> {}
+  async setViewState(_state: unknown): Promise<void> {}
+}
+
+export class ItemView {
+  readonly app: App;
+  readonly containerEl: HTMLElement;
+  constructor(public leaf: WorkspaceLeaf) {
+    this.app = {} as App;
+    this.containerEl = document.createElement("div");
+  }
+  registerEvent(_eventRef: unknown): void {}
+  getViewType(): string {
+    return "item";
+  }
+  getDisplayText(): string {
+    return "";
+  }
+  getIcon(): string {
+    return "";
+  }
+}
+
+export class MarkdownView {
+  readonly file: TFile | null = null;
+  readonly editor: {
+    setCursor: (pos: { line: number; ch: number }) => void;
+    scrollIntoView: (range: unknown, center: boolean) => void;
+  } = {
+    setCursor: () => {},
+    scrollIntoView: () => {},
   };
 }

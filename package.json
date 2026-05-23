@@ -47,6 +47,7 @@
   "bugs": "https://github.com/P4suta/afm-obsidian/issues",
   "devDependencies": {
     "@biomejs/biome": "^2.4.13",
+    "@codemirror/autocomplete": "^6.20.1",
     "@codemirror/lang-markdown": "^6.4.0",
     "@codemirror/language": "^6.11.2",
     "@codemirror/lint": "^6.9.5",

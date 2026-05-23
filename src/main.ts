@@ -8,12 +8,14 @@
 //   * triggers a preview rerender so the post-processor settings (writing
 //     mode, gaiji fallback) take effect immediately.
 
-import { type MarkdownView, Plugin } from "obsidian";
+import { type MarkdownView, Plugin, type WorkspaceLeaf } from "obsidian";
 import { createCodeBlockProcessor } from "./adapters/codeblock-processor";
+import { createAfmCompletion } from "./adapters/completion-extension";
 import { createDocumentProcessor } from "./adapters/document-processor";
 import { createInlinePostprocessor } from "./adapters/inline-postprocessor";
 import { createAfmLinter } from "./adapters/lint-extension";
 import { AfmLivePreview, afmExtension } from "./adapters/livepreview-extension";
+import { AFM_OUTLINE_VIEW_TYPE, AfmOutlineView } from "./adapters/outline-view";
 import { type AfmSettings, AfmSettingTab, DEFAULT_SETTINGS } from "./settings";
 import { type AfmEngine, createAfmEngine } from "./worker/main-thread-bridge";
 
@@ -81,8 +83,9 @@ export default class AfmPlugin extends Plugin {
 
     // CodeMirror 6 extensions: Lezer afm extension piped through
     // @codemirror/lang-markdown is consumer-side; we register the
-    // decoration ViewPlugin and the linter unconditionally and use
-    // a Compartment to toggle them at runtime.
+    // decoration ViewPlugin, the linter, and the slug completion
+    // unconditionally and use a Compartment to toggle the live-
+    // preview surface at runtime.
     this.registerEditorExtension([
       this.#livePreview.initial(this.settings),
       createAfmLinter(this.#engine, {
@@ -90,7 +93,32 @@ export default class AfmPlugin extends Plugin {
           return self.settings.enableLinter;
         },
       }),
+      createAfmCompletion(),
     ]);
+
+    // Outline pane (right sidebar). Activated via the
+    // "Open afm Outline" command; we register the view type
+    // unconditionally so existing layouts can re-attach it on launch.
+    const engine = this.#engine;
+    this.registerView(
+      AFM_OUTLINE_VIEW_TYPE,
+      (leaf: WorkspaceLeaf) => new AfmOutlineView(leaf, engine),
+    );
+    this.addCommand({
+      id: "afm-open-outline",
+      name: "Open afm outline",
+      callback: () => {
+        const existing = this.app.workspace.getLeavesOfType(AFM_OUTLINE_VIEW_TYPE);
+        if (existing.length > 0) {
+          this.app.workspace.revealLeaf(existing[0] as WorkspaceLeaf);
+          return;
+        }
+        const leaf = this.app.workspace.getRightLeaf(false);
+        if (leaf !== null) {
+          void leaf.setViewState({ type: AFM_OUTLINE_VIEW_TYPE, active: true });
+        }
+      },
+    });
 
     // afmExtension is re-exported for downstream tooling that wires
     // its own markdown() configuration.
